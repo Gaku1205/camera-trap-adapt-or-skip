@@ -8,7 +8,12 @@
 
 野生動物を撮る自動カメラのAIを、カメラごとに**学び直すか、今のまま使うか**を自動で決める方法を作った。
 新しいAIと今のAIの**意見が割れた写真だけ**を見て、**似た写真で最近どっちが当たっていたか**で決める。
-事前に決めたルールで、まだ一度も使っていないカメラ34台で試したところ、「いつも学び直す」より**平均 +1.7 ポイント**良くなった（22台で改善、12台で悪化）。
+事前に決めたルールで、まだ一度も使っていないカメラで試したところ、
+
+- **アメリカの34台**：「いつも学び直す」より平均 **+1.7 ポイント**（22台で改善、12台で悪化）。事前に決めた検定には、あと一歩届かなかった。
+- **ニュージーランドの150台**（コードは1文字も変えずに）：平均 **+1.0 ポイント**（93台で改善、48台で悪化）。事前に決めた検定（p < 0.05）を**クリア**（p = 0.0002）。
+
+ただし、学び直しがほぼ安全な場面では逆効果になる（下の「正直なところ」）。
 
 ![カメラの写真の例](figures/samples_ja.jpg)
 
@@ -62,7 +67,7 @@ flowchart LR
 | 開発用 | カメラ30台（方法を考えるのに使った） |
 | 答え合わせ用 | **一度も使っていない**カメラ34台。判定ルールとコードを先に固定してから実行（[事前に決めたこと](PREREGISTRATION.md)） |
 
-## 結果（答え合わせ用の34台、recent 設定）
+## 1回目：アメリカの34台（答え合わせ用、recent 設定）
 
 使ったAIの平均正解率（4通りの区切り方の平均）：
 
@@ -79,18 +84,34 @@ flowchart LR
 - 今回の方法は、理想との差 6.5 ポイントのうち、約4分の1を埋めた。
 - 開発用の30台でも同じ向き（+0.96 pt、20台で改善・10台で悪化）だった。
 
+## 2回目：ニュージーランドの150台（事前登録した検証）
+
+アメリカのデータだけでは「たまたま」の可能性があるので、国も動物もカメラもちがう **Wellington Camera Traps**（ニュージーランド、150台・22,500枚）で、同じコードを1文字も変えずに試した。写真の特徴を作る前に、写真の選び方と合格ラインを固定してある（[事前に決めたこと・2回目](PREREGISTRATION_WELLINGTON.md)）。
+
+![ニュージーランドの結果](figures/result_wellington_ja.png)
+
+| 方法（recent 設定） | 正解率 | 「いつも学び直す」との差 | 良くなった / 悪くなった台数 |
+|---|---|---|---|
+| いつも見送る | 46.8% | | |
+| AIの自信が低ければ学び直す | 80.9% | −3.74 pt | 42 / 98 |
+| 見慣れない写真なら学び直す | 82.4% | −2.16 pt | 46 / 92 |
+| いつも学び直す | 84.6% | 0 | |
+| **似た写真の最近の実績で決める（今回）** | **85.6%** | **+0.97 pt**（95%の幅 +0.66〜+1.30） | **93 / 48**（同じ 9台） |
+| 正解を知っている場合（理想） | 87.4% | +2.8 pt | |
+
+- **事前に決めた判定**：符号検定 p = 0.0002 で、合格ライン（p < 0.05）をクリア。
+- 理想との差 2.8 ポイントのうち、約3分の1を埋めた。
+- 1回目の34台と合わせた184台でも、115台で改善・60台で悪化（p = 0.00004）。
+- 「自信」や「見慣れなさ」で決める方法は、ここでもはっきり悪くなった。
+
 ## 正直なところ（限界）
 
-- **事前に決めた検定には届かなかった。** 34台の符号検定は p = 0.12 で、よく使われる基準（p < 0.05）は満たしていない。方向は予想どおりで、平均の差の95%の幅は0より上だったけど、「確実に効く」とはまだ言えない。カメラを増やして確かめたい。
-- **学び直しが安全な設定（cum）では効果がなかった。** 34台で −0.19 pt（11台で改善、23台で悪化）。この方法が役に立つのは、学び直しで悪くなりやすい場面に限られそう。
+- **1回目（アメリカ34台）は、事前に決めた検定に届かなかった**（p = 0.12）。2回目（ニュージーランド150台）でクリアしたので、効果はあると考えているが、データは2つだけ。
+- **学び直しが安全な設定（cum）では逆効果。** 過去の全期間で学び直すと、学び直しはほとんど失敗しない。そこでは今回の方法がたまに「見送る」を選ぶぶん損をする。アメリカ34台で −0.19 pt（11台で改善・23台で悪化）、ニュージーランド150台で **−0.85 pt（23台で改善・116台で悪化）**。**この方法は、学び直しで悪くなりやすい場面（直前の少ない写真だけで学び直す場合など）専用**と考えたほうがいい。
+- **効果は小さい。** 平均で+1〜1.7ポイント。理想（正解を知っている場合）との差はまだ大きい。
 - **学び直しは簡易版。** AIの中身を本格的に再学習したわけではなく、「見本」を足す軽い方法で試した。
 - **アイデアの部品は既にある。** 「近くの似たデータでの成績で、使うAIを選ぶ」考え方は古くからある（dynamic classifier selection、Woods et al., 1997）。2つのモデルの不一致を使って性能の低下に気づく研究もある。今回の新しさは、それを**動物カメラの「学び直すか見送るか」の判断**に当てはめて、事前に決めたルールで確かめた点。
 - データは1つ（アメリカ南西部）だけ。
-
-## 今やっていること：別の国でも効くか
-
-アメリカのデータだけでは「たまたま」の可能性があるので、**ニュージーランドのカメラ150台**（Wellington Camera Traps、22,500枚）で、同じコードを1文字も変えずに試している。
-今回も、写真の特徴を作る前にルールと判定基準を固定した（[事前に決めたこと・2回目](PREREGISTRATION_WELLINGTON.md)）。結果は、良くても悪くもここに載せる。
 
 ## 動かし方
 
@@ -113,6 +134,8 @@ src/select_wellington.py  ニュージーランドのデータから写真を選
 data/bioclip_dev30.npz    開発用30台の特徴量（9,000枚）
 data/bioclip_holdout34.npz 答え合わせ用34台の特徴量（6,600枚）
 data/holdout_cameras.json 答え合わせ用カメラの一覧
+data/bioclip_wellington150.npz ニュージーランド150台の特徴量（22,500枚）
+data/wellington_cameras.json   ニュージーランドで使ったカメラの一覧
 results/                  実験結果（JSON）
 figures/                  グラフ
 notebooks/                特徴量を作るノートブック（Colab用）
@@ -144,7 +167,12 @@ PREREGISTRATION_WELLINGTON.md  事前に決めたこと（2回目・ニュージ
 
 ## In one sentence
 
-When should a camera-trap AI be updated with a camera's own recent photos, and when should the update be skipped? This repo decides by looking only at photos where the current and the updated model **disagree**, and checking **which model was right on similar recent photos**. On 34 cameras that were never used during development, with the rule fixed in advance, this beat always-adapting by **+1.7 points on average** (22 cameras better, 12 worse).
+When should a camera-trap AI be updated with a camera's own recent photos, and when should the update be skipped? This repo decides by looking only at photos where the current and the updated model **disagree**, and checking **which model was right on similar recent photos**. With the rule fixed in advance and tested on cameras never used during development:
+
+- **34 cameras in the USA:** **+1.7 points** over always-adapting on average (22 better, 12 worse); the preregistered sign test narrowly missed (p = 0.12).
+- **150 cameras in New Zealand**, same unchanged code: **+1.0 point** (93 better, 48 worse); the preregistered sign test **passed** (p = 0.0002).
+
+It backfires when adaptation is already safe (see Limitations).
 
 ![Sample photos](figures/samples_en.jpg)
 
@@ -177,7 +205,7 @@ Only labels from the *previous* period are used, so the rule can run in deployme
 - `recent`: the candidate uses only the previous period (adaptation is risky). `cum`: it uses all past periods (adaptation is mostly safe).
 - 30 development cameras; **34 held-out cameras** evaluated once with code and test fixed beforehand ([Preregistration](PREREGISTRATION.md)).
 
-## Results (34 held-out cameras, `recent`)
+## Round 1: 34 held-out cameras in the USA (`recent`)
 
 | Strategy | Accuracy | vs. always adapt | Cameras better / worse |
 |---|---|---|---|
@@ -190,17 +218,31 @@ Only labels from the *previous* period are used, so the rule can run in deployme
 
 Confidence- and novelty-based triggers hurt badly when adaptation is risky, in line with prior reports. Ours closes about a quarter of the gap to the oracle. The development cameras point the same way (+0.96 pt, 20 better / 10 worse).
 
+## Round 2: 150 cameras in New Zealand (preregistered)
+
+The same, unchanged code was run on **Wellington Camera Traps** (New Zealand; 150 cameras, 22,500 images), with selection and success criterion fixed before feature extraction ([Preregistration 2](PREREGISTRATION_WELLINGTON.md)).
+
+![New Zealand result](figures/result_wellington_en.png)
+
+| Strategy (`recent`) | Accuracy | vs. always adapt | Cameras better / worse |
+|---|---|---|---|
+| Never adapt | 46.8% | | |
+| Adapt when confidence is low | 80.9% | −3.74 pt | 42 / 98 |
+| Adapt when input looks unusual | 82.4% | −2.16 pt | 46 / 92 |
+| Always adapt | 84.6% | 0 | |
+| **Local track record (ours)** | **85.6%** | **+0.97 pt** (95% CI +0.66 to +1.30) | **93 / 48** (9 ties) |
+| Oracle | 87.4% | +2.8 pt | |
+
+The preregistered sign test passed (p = 0.0002 < 0.05). Pooled with the 34 round-1 cameras: 115 better, 60 worse (p = 0.00004).
+
 ## Limitations
 
-- **The preregistered test was not met.** Sign test over 34 cameras: p = 0.12 (> 0.05). The direction matched and the bootstrap interval of the mean is above zero, but this is not yet conclusive.
-- **No gain when adaptation is safe** (`cum`): −0.19 pt, 11 better / 23 worse.
+- **Round 1 (34 US cameras) missed its preregistered test** (p = 0.12); round 2 (150 NZ cameras) passed it. Still, only two datasets.
+- **It backfires when adaptation is safe** (`cum`, training on all past periods): −0.19 pt in the USA (11 better / 23 worse) and **−0.85 pt in New Zealand (23 better / 116 worse)**. Use it only where adaptation is risky, e.g. when updating from a small recent window.
+- **The effect is small**: +1 to +1.7 points on average.
 - The update is a lightweight prototype update, not full fine-tuning.
 - The building blocks are known: selecting a model by its accuracy on nearby samples is classic dynamic classifier selection (Woods et al., 1997), and model disagreement has been used to detect performance drops. The contribution here is applying it to the adapt-or-skip decision for camera traps and testing it with a fixed, preregistered rule.
 - One dataset (southwestern US).
-
-## In progress: does it work in another country?
-
-The same, unchanged code is being tested on **150 cameras in New Zealand** (Wellington Camera Traps, 22,500 images), with the selection and success criterion fixed before feature extraction ([Preregistration 2](PREREGISTRATION_WELLINGTON.md)). The result will be added here whatever it is.
 
 ## Reproduce
 
