@@ -38,3 +38,20 @@ Fixed on 2026-12-17 09:33 JST, **before** any image features were extracted for 
 **Main test** (same as round 1): in the `recent` setting, per camera, average over T = 4, 6, 10, 15 of the accuracy difference (ours − always adapt); two-sided **sign test** on cameras better vs. worse, ties excluded. **Success: p < 0.05.**
 
 **Also reported:** the `cum` setting, the other strategies, a 95% bootstrap interval of the mean gain, and a sign test pooled with the 34 round-1 held-out cameras (184 cameras). Everything is reported regardless of outcome.
+
+## 結果 / Outcome (2026-12-17)
+
+写真は22,500枚すべてダウンロードでき（失敗0枚）、写真リストは事前に決めたもの（sha256 `500281871ca8e2e4…`）と順番まで一致した。何も学ばないAIの正解率は47.2%。
+All 22,500 images downloaded (0 failures); the list matched the preregistered sha256 in order. Zero-shot accuracy: 47.2%.
+
+| | recent（主な判定 / main test） | cum |
+|---|---|---|
+| 平均の差 / mean gain vs. always adapt | **+0.97 pt**（95% CI +0.66 〜 +1.30） | −0.85 pt（95% CI −1.01 〜 −0.69） |
+| 良くなった / 悪くなった / 同じ | **93 / 48 / 9** | 23 / 116 / 11 |
+| 符号検定 / sign test | **p = 0.0002**（合格 / passed） | p < 0.0001（悪化 / worse） |
+
+1回目の34台と合わせた184台（recent）：115台で改善・60台で悪化、p = 0.00004。
+Pooled with round 1 (184 cameras, `recent`): 115 better, 60 worse, p = 0.00004.
+
+学び直しがほぼ安全な cum 設定では、はっきり悪くなった。
+In the `cum` setting, where adaptation is mostly safe, the method clearly hurts.

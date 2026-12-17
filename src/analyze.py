@@ -3,8 +3,9 @@
 Usage (from the repository root):
     python src/analyze.py
 
-Reads  results/{dev30,holdout34}_{recent,cum}.json
-Writes figures/result_ja.png, figures/result_en.png and prints the numbers used in README.md.
+Reads  results/{dev30,holdout34,wellington150}_{recent,cum}.json
+Writes figures/result_{ja,en}.png (USA held-out), figures/result_wellington_{ja,en}.png (New Zealand)
+and prints the numbers used in README.md.
 """
 import json
 from math import comb
@@ -55,7 +56,7 @@ def boot_ci(d, n=10000, seed=0):
 
 def report():
     out = {}
-    for split in ("dev30", "holdout34"):
+    for split in ("dev30", "holdout34", "wellington150"):
         for mode in ("recent", "cum"):
             res = json.load(open(RES / f"{split}_{mode}.json"))
             print(f"\n=== {split} / {mode} ===")
@@ -67,12 +68,12 @@ def report():
                 w, l, p = sign_test(d)
                 lo, hi = boot_ci(d)
                 print(f"  {KEYS[name]:32s} gain {d.mean():+.2f} pt  95% CI [{lo:+.2f}, {hi:+.2f}]  "
-                      f"better {w} / worse {l}  sign test p={p:.3f}")
+                      f"better {w} / worse {l}  sign test p={p:.2g}")
                 out[(split, mode, name)] = d
     return out
 
 
-def draw(gains, lang):
+def draw(gains, lang, split="holdout34"):
     for f in ("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
               "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"):
         if Path(f).exists():
@@ -94,7 +95,7 @@ def draw(gains, lang):
 
     # Panel A: mean gain with 95% CI, held-out cameras, "recent" setting
     for i, (key, col, lab) in enumerate(methods):
-        d = gains[("holdout34", "recent", key)]
+        d = gains[(split, "recent", key)]
         lo, hi = boot_ci(d)
         y = len(methods) - 1 - i
         axA.plot([lo, hi], [y, y], color=col, lw=3, solid_capstyle="round", zorder=2)
@@ -113,7 +114,7 @@ def draw(gains, lang):
                   fontsize=10.5, color=ink, loc="left", pad=10)
 
     # Panel B: per-camera gain of our method, sorted
-    d = np.sort(gains[("holdout34", "recent", "君の作戦")])[::-1]
+    d = np.sort(gains[(split, "recent", "君の作戦")])[::-1]
     w, l, p = sign_test(d)
     cols = [BLUE if v > 0 else RED if v < 0 else ink2 for v in d]
     axB.bar(range(len(d)), d, color=cols, width=0.78, edgecolor="white", linewidth=1)
@@ -137,23 +138,27 @@ def draw(gains, lang):
         ax.spines["bottom"].set_color(grid)
         ax.tick_params(colors=ink2, labelsize=8.5, length=0)
 
-    if ja:
-        fig.text(0.06, 0.93, "学び直すか見送るか：「似た写真の最近の実績」で決めると、まだ使っていない34台でも上回った",
-                 fontsize=13, fontweight="bold", color=ink)
-        fig.text(0.06, 0.875, "BioCLIP 2・Caltech Camera Traps。直前の期間だけで学び直す設定。4通りの期間の区切り方の平均。"
-                 "限界はREADMEの「正直なところ」に記載", fontsize=9, color=ink2)
-    else:
-        fig.text(0.06, 0.93, "Adapt or skip: deciding by the local track record beat always-adapting on 34 unseen cameras",
-                 fontsize=13, fontweight="bold", color=ink)
-        fig.text(0.06, 0.875, "BioCLIP 2 on Caltech Camera Traps, 'recent' setting, averaged over 4 period lengths. "
-                 "See Limitations in the README.", fontsize=9, color=ink2)
+    TITLES = {
+        ("holdout34", True): ("学び直すか見送るか：「似た写真の最近の実績」で決めると、まだ使っていない34台でも上回った",
+                              "アメリカ（Caltech Camera Traps）・BioCLIP 2。直前の期間だけで学び直す設定。4通りの期間の区切り方の平均。限界はREADMEの「正直なところ」に記載"),
+        ("holdout34", False): ("Adapt or skip: deciding by the local track record beat always-adapting on 34 unseen cameras",
+                               "USA (Caltech Camera Traps), BioCLIP 2, 'recent' setting, averaged over 4 period lengths. See Limitations in the README."),
+        ("wellington150", True): ("2回目：ニュージーランドの150台でも、同じコードのまま上回った（93台で改善・48台で悪化）",
+                                  "Wellington Camera Traps・BioCLIP 2。事前に決めた判定（符号検定 p < 0.05）をクリア。直前の期間だけで学び直す設定"),
+        ("wellington150", False): ("Round 2: the same, unchanged code also won on 150 cameras in New Zealand (93 better, 48 worse)",
+                                   "Wellington Camera Traps, BioCLIP 2. Preregistered sign test passed (p < 0.05). 'recent' setting."),
+    }
+    t1, t2 = TITLES[(split, ja)]
+    fig.text(0.06, 0.93, t1, fontsize=13, fontweight="bold", color=ink)
+    fig.text(0.06, 0.875, t2, fontsize=9, color=ink2)
     FIG.mkdir(exist_ok=True)
-    fig.savefig(FIG / f"result_{lang}.png")
+    fig.savefig(FIG / (f"result_{lang}.png" if split == "holdout34" else f"result_{split.replace('150', '')}_{lang}.png"))
     plt.close(fig)
 
 
 if __name__ == "__main__":
     g = report()
-    draw(g, "ja")
-    draw(g, "en")
+    for split in ("holdout34", "wellington150"):
+        draw(g, "ja", split)
+        draw(g, "en", split)
     print("\nfigures written to", FIG)
